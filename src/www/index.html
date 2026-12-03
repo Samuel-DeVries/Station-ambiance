@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <!-- Indispensable pour un affichage correct sur téléphone -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sonde-Ambiance</title>
+  <!-- Chemins RELATIFS : la page fonctionne quelle que soit l'IP de la carte -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1 id="nom-objet">Sonde-Ambiance</h1>
+    <span id="badge" class="badge hors-ligne">Connexion…</span>
+  </header>
+
+  <main class="grille">
+    <section class="carte">
+      <h2>Température</h2>
+      <p class="valeur"><span id="temperature">--.-</span> <small>°C</small></p>
+    </section>
+
+    <section class="carte">
+      <h2>Humidité</h2>
+      <p class="valeur"><span id="humidite">--</span> <small>%</small></p>
+    </section>
+
+    <section class="carte">
+      <h2>DEL</h2>
+      <p class="etat-del"><span id="voyant" class="voyant"></span>
+         <span id="etat-del">inconnue</span></p>
+      <div class="boutons">
+        <button id="bouton-on">Allumer</button>
+        <button id="bouton-off" class="secondaire">Éteindre</button>
+      </div>
+    </section>
+  </main>
+
+  <footer>Dernière mise à jour : <span id="maj">jamais</span></footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

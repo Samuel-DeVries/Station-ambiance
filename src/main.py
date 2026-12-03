@@ -1,0 +1,205 @@
+# =====================================================================
+#  main.py  -  Sonde-Ambiance connectee : tableau de bord + envoi
+#  420-5A3-UC  Application pour objets connectes
+# ---------------------------------------------------------------------
+#  Carte reelle : ESP32 (DevKit, WROOM-32, S3...)  ·  MicroPython
+#  Montage :  DHT22  -> DATA sur GPIO 15, VCC sur 3V3, GND sur GND
+#             DEL    -> GPIO 4 -> resistance 220 ohms -> DEL -> GND
+#
+#  A chaque tour de boucle(), l'objet fait quatre choses, sans jamais
+#  s'arreter longtemps sur l'une d'elles :
+#     LIRE     le DHT22, toutes les 2 secondes
+#     SERVIR   au plus UN client du tableau de bord (navigateur)
+#     ENVOYER  les mesures vers un service en ligne, toutes les 30 s
+#
+#  Le tableau de bord (www/index.html, style.css, app.js) est stocke
+#  sur la carte et servi par l'ESP32 lui-meme.
+# =====================================================================
+
+from machine import Pin
+import dht
+import time
+import config
+import wifi
+import serveur_web
+
+try:
+    import requests                 # inclus dans les firmwares recents
+except ImportError:
+    import urequests as requests    # anciens firmwares
+
+
+# ---------------------------------------------------------------------
+#  Materiel
+# ---------------------------------------------------------------------
+if config.TYPE_CAPTEUR == "DHT11":
+    capteur = dht.DHT11(Pin(config.BROCHE_DHT))
+else:
+    capteur = dht.DHT22(Pin(config.BROCHE_DHT))
+
+del_commandee = Pin(config.BROCHE_DEL, Pin.OUT, value=0)
+
+
+# ---------------------------------------------------------------------
+#  Variables globales : l'etat de l'objet
+# ---------------------------------------------------------------------
+derniere_temp = None        # None tant qu'aucune mesure n'a reussi
+derniere_hum  = None
+del_allumee   = False
+dernier_dht_ms   = 0
+dernier_envoi_ms = 0
+serveur = None              # cree dans demarrer(), si le Wi-Fi repond
+
+
+# ---------------------------------------------------------------------
+#  LIRE
+# ---------------------------------------------------------------------
+def lire_dht():
+    """Met a jour derniere_temp et derniere_hum. Une mesure ratee
+    garde les anciennes valeurs : l'objet ne plante pas pour si peu."""
+    global derniere_temp, derniere_hum
+    try:
+        capteur.measure()
+        derniere_temp = capteur.temperature()
+        derniere_hum  = capteur.humidity()
+    except OSError as e:
+        print("DHT : mesure ratee", e)
+
+
+# ---------------------------------------------------------------------
+#  AGIR
+# ---------------------------------------------------------------------
+def commander_del(allumer):
+    """Allume ou eteint la DEL, et l'ecrit seulement si l'etat change."""
+    global del_allumee
+    if allumer == del_allumee:
+        return
+    del_allumee = allumer
+    del_commandee.value(1 if allumer else 0)
+    print("DEL :", "ON" if allumer else "OFF")
+
+
+# ---------------------------------------------------------------------
+#  L'etat de l'objet, tel que le tableau de bord le recoit
+# ---------------------------------------------------------------------
+def etat_objet():
+    """Dictionnaire Python -> deviendra du JSON."""
+    return {
+        "objet": config.OBJET_NOM,
+        "temperature": derniere_temp,     # None -> null en JSON
+        "humidite": derniere_hum,
+        "del": del_allumee,               # True -> true en JSON
+        "uptime_s": time.ticks_ms() // 1000,
+    }
+
+
+# ---------------------------------------------------------------------
+#  SERVIR : le routeur (comme les @GetMapping / @PostMapping de Spring)
+# ---------------------------------------------------------------------
+FICHIERS_WEB = ("/style.css", "/app.js")
+
+def servir_client(client):
+    try:
+        methode, chemin, params = serveur_web.lire_requete(client)
+        print("HTTP :", methode, chemin)
+
+        if methode == "GET" and chemin == "/":
+            serveur_web.envoyer_fichier(client, "www/index.html")
+        elif methode == "GET" and chemin in FICHIERS_WEB:
+            serveur_web.envoyer_fichier(client, "www" + chemin)
+        elif chemin == "/api/mesures":
+            serveur_web.envoyer_json(client, etat_objet())
+        elif chemin == "/api/del":
+            if methode != "POST":           # changer l'etat = POST
+                serveur_web.envoyer_texte(client, 405, "Utilisez POST")
+            elif params.get("etat") in ("on", "off"):
+                commander_del(params["etat"] == "on")
+                serveur_web.envoyer_json(client, etat_objet())
+            else:
+                serveur_web.envoyer_texte(client, 400, "etat doit valoir on ou off")
+        else:
+            serveur_web.envoyer_texte(client, 404, "404 Not Found : " + str(chemin))
+
+    except OSError as e:                    # client parti, delai depasse...
+        print("HTTP : erreur", e)
+    finally:
+        client.close()                      # TOUJOURS fermer
+
+
+# ---------------------------------------------------------------------
+#  ENVOYER : l'objet devient client d'un service en ligne
+# ---------------------------------------------------------------------
+def envoyer_mesures():
+    if not wifi.est_connecte():
+        print("Envoi : pas de Wi-Fi, envoi saute")
+        return
+    reponse = None
+    try:
+        reponse = requests.post(config.URL_SERVICE, json=etat_objet(),
+                                timeout=config.DELAI_ENVOI_S)
+        print("Envoi : statut", reponse.status_code)
+        if reponse.status_code == 200:
+            # httpbin renvoie ce qu'il a recu, dans la cle "json"
+            print("Envoi : le service a recu", reponse.json().get("json"))
+    except Exception as e:                  # pas d'Internet, DNS, delai...
+        print("Envoi : echec", e)
+    finally:
+        if reponse is not None:
+            reponse.close()                 # sinon la memoire fuit
+
+
+# ---------------------------------------------------------------------
+#  demarrer()  -  une seule fois
+# ---------------------------------------------------------------------
+def demarrer():
+    global serveur
+    print()
+    print("=====================================")
+    print("Objet    :", config.OBJET_NOM, config.OBJET_VERSION)
+    print("=====================================")
+
+    lire_dht()                              # une premiere valeur tout de suite
+
+    ip = wifi.connecter_wifi(config.WIFI_SSID, config.WIFI_MOT_DE_PASSE,
+                             config.WIFI_DELAI_MAX_S)
+    if ip is None:
+        print("Pas de reseau : l'objet continue sans tableau de bord.")
+        return
+
+    serveur = serveur_web.creer_serveur(config.PORT_HTTP)
+    print("Tableau de bord : http://" + ip + "/")
+
+
+# ---------------------------------------------------------------------
+#  boucle()  -  sans fin, sans pause bloquante
+# ---------------------------------------------------------------------
+def boucle():
+    global dernier_dht_ms, dernier_envoi_ms
+    maintenant = time.ticks_ms()
+
+    # LIRE : le capteur a son propre rythme
+    if time.ticks_diff(maintenant, dernier_dht_ms) >= config.INTERVALLE_DHT_MS:
+        dernier_dht_ms = maintenant
+        lire_dht()
+
+    # SERVIR : au plus un client par tour, s'il y en a un
+    if serveur is not None:
+        client = serveur_web.accepter_client(serveur)
+        if client is not None:
+            servir_client(client)
+
+    # ENVOYER : rarement, car un envoi bloque la boucle ~1 s
+    if config.ENVOI_ACTIF and serveur is not None:
+        if time.ticks_diff(maintenant, dernier_envoi_ms) >= config.INTERVALLE_ENVOI_MS:
+            dernier_envoi_ms = maintenant
+            envoyer_mesures()
+
+    time.sleep_ms(10)                       # laisse respirer le Wi-Fi
+
+
+# ---------------------------------------------------------------------
+#  Point d'entree
+# ---------------------------------------------------------------------
+demarrer()
+while True:
+    boucle()
