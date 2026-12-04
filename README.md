@@ -76,8 +76,8 @@ curl -X POST "http://192.168.1.42/api/del?etat=on"
 ## Tester la page sans la carte
 
 ```bash
-python3 simulateur_esp32.py          # puis http://localhost:8000/
-python3 simulateur_esp32.py --panne  # pour voir l'affichage « Hors ligne »
+python simulateur_esp32.py          # puis http://localhost:8000/
+python simulateur_esp32.py --panne  # pour voir l'affichage « Hors ligne »
 ```
 
 ## Dépannage rapide
