@@ -1,0 +1,13 @@
+{
+    "python.analysis.typeshedPaths": [
+        "./typings"
+    ],
+    "python.analysis.extraPaths": [
+        "./typings"
+    ],
+    // Added by MicroPython & CircuitPython IntelliSense: this project is analysed
+    // against one board's modules, so other Python language servers are off here.
+    "micropython-lsp.enable": true,
+    "python.languageServer": "None",
+    "python.pyrefly.disableTypeErrors": true
+}
