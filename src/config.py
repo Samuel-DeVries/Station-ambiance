@@ -11,7 +11,7 @@
 # =====================================================================
 
 # ---- Identite de l'objet --------------------------------------------
-OBJET_NOM     = "Sonde-Ambiance Équipe 1"
+OBJET_NOM     = "Station-Ambiance"
 OBJET_VERSION = "5.0.0"
 
 # ---- Reseau Wi-Fi ---------------------------------------------------
@@ -41,3 +41,18 @@ INTERVALLE_ENVOI_MS = 30000     # envoi vers le service en ligne
 ENVOI_ACTIF  = False
 URL_SERVICE  = "https://httpbin.org/post"
 DELAI_ENVOI_S = 5               # temps maximal d'attente de la reponse
+# ---- Station-Ambiance : broches ajoutées -----------------------------
+BROCHE_VEILLEUSE = 25          # DEL blanche, commandée en PWM
+BROCHE_LUMIERE   = 34          # photorésistance (ADC)
+ 
+# ---- Lumière : valeurs brutes mesurées à l’étape 1 -------------------
+LUM_MIN = 26374                 # main posée dessus (à remplacer)
+LUM_MAX = 65535                # lampe du téléphone (à remplacer)
+INTERVALLE_LUMIERE_MS = 500    # une lecture de lumière toutes les 0,5 s
+SEUIL_NUIT_PCT = 30            # sous 30 % de lumière, la veilleuse s’allume
+ 
+# ---- Alerte de chaleur (valeurs de départ) ---------------------------
+SEUIL_ALERTE_ON_C  = 27.0      # au-dessus : DEL rouge allumée
+SEUIL_ALERTE_OFF_C = 26.0      # en dessous : DEL rouge éteinte
+SEUIL_MIN_C = 10               # plus petit seuil accepté par l’API
+SEUIL_MAX_C = 40               # plus grand seuil accepté par l’API
