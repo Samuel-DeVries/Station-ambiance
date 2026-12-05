@@ -16,7 +16,7 @@
 #  sur la carte et servi par l'ESP32 lui-meme.
 # =====================================================================
 
-from machine import Pin
+from machine import Pin, ADC, PWM
 import dht
 import time
 import config
@@ -46,6 +46,11 @@ else:
     capteur = dht.DHT22(Pin(config.BROCHE_DHT))
 
 del_commandee = Pin(config.BROCHE_DEL, Pin.OUT, value=0)
+capteur_lumiere = ADC(Pin(config.BROCHE_LUMIERE))
+capteur_lumiere.atten(ADC.ATTN_11DB)          # mesurer jusqu’à 3,3 V
+ 
+veilleuse = PWM(Pin(config.BROCHE_VEILLEUSE), freq=1000)
+veilleuse.duty_u16(0)                         # éteinte au démarrage
 
 
 # ---------------------------------------------------------------------
@@ -57,6 +62,13 @@ del_allumee   = False
 dernier_dht_ms   = 0
 dernier_envoi_ms = 0
 serveur = None              # cree dans demarrer(), si le Wi-Fi repond
+derniere_lumiere = None    # en %, None tant qu’aucune lecture
+veilleuse_pct    = 0       # intensité actuelle de la veilleuse, en %
+alerte           = False   # True quand il fait trop chaud
+mode             = "auto"  # "auto" ou "manuel"
+seuil_on  = config.SEUIL_ALERTE_ON_C
+seuil_off = config.SEUIL_ALERTE_OFF_C
+dernier_lumiere_ms = 0
 
 
 # ---------------------------------------------------------------------
@@ -72,7 +84,18 @@ def lire_dht():
         derniere_hum  = capteur.humidity()
     except OSError as e:
         print("DHT : mesure ratee", e)
-
+def lire_lumiere():
+    global derniere_lumiere
+    somme_mesure = 0
+    for _ in range(10):
+        somme_mesure += capteur_lumiere.read_u16()
+    moyenne = somme_mesure/10
+    lumiere_pct = (moyenne - config.LUM_MIN) * 100 // (config.LUM_MAX - config.LUM_MIN)
+    if lumiere_pct > 100:
+        lumiere_pct == 100
+    elif lumiere_pct < 0:
+          lumiere_pct = 0
+    derniere_lumiere = lumiere_pct
 
 # ---------------------------------------------------------------------
 #  AGIR
@@ -182,14 +205,17 @@ def demarrer():
 #  boucle()  -  sans fin, sans pause bloquante
 # ---------------------------------------------------------------------
 def boucle():
-    global dernier_dht_ms, dernier_envoi_ms
+    global dernier_dht_ms, dernier_envoi_ms, dernier_lumiere_ms
     maintenant = time.ticks_ms()
 
     # LIRE : le capteur a son propre rythme
     if time.ticks_diff(maintenant, dernier_dht_ms) >= config.INTERVALLE_DHT_MS:
         dernier_dht_ms = maintenant
         lire_dht()
-
+    if time.ticks_diff(maintenant, dernier_lumiere_ms):
+        dernier_lumiere_ms = maintenant
+        lire_lumiere()
+        print("LUM :", derniere_lumiere, "%")
     # SERVIR : au plus un client par tour, s'il y en a un
     if serveur is not None:
         client = serveur_web.accepter_client(serveur)
