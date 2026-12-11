@@ -119,7 +119,13 @@ def etat_objet():
         "objet": config.OBJET_NOM,
         "temperature": derniere_temp,     # None -> null en JSON
         "humidite": derniere_hum,
+        "lumiere": derniere_lumiere,
         "del": del_allumee,               # True -> true en JSON
+        "veilleuse": veilleuse_pct,
+        "alerte": alerte,
+        "mode": mode,
+        "seuil_on": seuil_on,
+        "seuil_off": seuil_off,
         "uptime_s": time.ticks_ms() // 1000,
     }
 
@@ -148,6 +154,43 @@ def servir_client(client):
                 serveur_web.envoyer_json(client, etat_objet())
             else:
                 serveur_web.envoyer_texte(client, 400, "etat doit valoir on ou off")
+        elif chemin == "/api/mode":
+            if methode != "POST":
+                serveur_web.envoyer_texte(client, 405, "Utilisez POST")
+            elif params.get("valeur") in ("auto", "manuel"):
+                changer_mode(params["valeur"])
+                serveur_web.envoyer_json(client, etat_objet())
+            else:
+                serveur_web.envoyer_texte(client, 400, "valeur doit valoir auto ou manuel")
+        elif chemin == "/api/actionneur":
+            if methode != "POST":
+                serveur_web.envoyer_texte(client, 405, "Utilisez POST")
+            elif params.get("nom") not in ("del", "veilleuse"):
+                serveur_web.envoyer_texte(client, 400, "nom doit valoir del ou veilleuse")
+            elif params.get("etat") not in ("on", "off"):
+                serveur_web.envoyer_texte(client, 400, "etat doit valoir on ou off")
+            elif mode != "manuel":
+                serveur_web.envoyer_texte(client, 409, "Passez en mode manuel d'abord")
+            else:
+                if params["nom"] == "del":
+                    commander_del(params["etat"] == "on")
+                else:
+                    commander_veilleuse(100 if params["etat"] == "on" else 0)
+                serveur_web.envoyer_json(client, etat_objet())
+        elif chemin == "/api/seuil":
+            if methode != "POST":
+                serveur_web.envoyer_texte(client, 405, "Utilisez POST")
+            else:
+                try:
+                    valeur = float(params.get("valeur", ""))
+                except ValueError:
+                    serveur_web.envoyer_texte(client, 400, "valeur doit être un nombre")
+                else:
+                    if not (config.SEUIL_MIN_C <= valeur <= config.SEUIL_MAX_C):
+                        serveur_web.envoyer_texte(client, 400, "valeur doit être entre 10 et 40")
+                    else:
+                        changer_seuil(valeur)
+                        serveur_web.envoyer_json(client, etat_objet())
         else:
             serveur_web.envoyer_texte(client, 404, "404 Not Found : " + str(chemin))
 
