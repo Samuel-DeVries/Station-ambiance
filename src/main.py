@@ -108,6 +108,51 @@ def commander_del(allumer):
     del_allumee = allumer
     del_commandee.value(1 if allumer else 0)
     print("DEL :", "ON" if allumer else "OFF")
+def decider_alerte(t, alerte_avant):
+    """Hystérésis : allume au-dessus de seuil_on, éteint sous seuil_off."""
+    if t is None:              # mesure ratée : on ne change rien
+        return alerte_avant
+    if t >= seuil_on:
+        return True
+    if t <= seuil_off:
+        return False
+    return alerte_avant        # entre les deux seuils : on garde l’état
+def decider_veilleuse(lumiere):
+    """Renvoie l’intensité voulue, de 0 à 100 %, par paliers de 10."""
+    if lumiere is None or lumiere >= config.SEUIL_NUIT_PCT:
+        return 0               # il fait assez clair : veilleuse éteinte
+    return (100 - lumiere) // 10 * 10   # plus il fait noir, plus elle éclaire
+def commander_veilleuse(pct):
+    """Allume ou eteint la DEL, et l'ecrit seulement si l'etat change."""
+    global veilleuse_pct
+    if pct == veilleuse_pct:
+        return
+    veilleuse_pct = pct
+    veilleuse.duty_u16(int(pct * 65535 // 100))
+    print("VEILLEUSE : ", pct, " %")
+def mettre_a_jour():
+    global alerte
+    nouvelle = decider_alerte(derniere_temp, alerte)
+    if nouvelle != alerte:
+        alerte = nouvelle
+        print("ALERTE :", "ON" if alerte else "OFF")
+    if mode == "auto":         # en MANUEL, seul le tableau de bord commande
+        commander_del(alerte)
+        commander_veilleuse(decider_veilleuse(derniere_lumiere))
+def changer_mode(nouveau):
+    global mode
+    if nouveau == mode:
+        return
+    mode = nouveau
+    print("MODE :", mode.upper())
+    mettre_a_jour()            # en revenant en AUTO, l’objet reprend la main
+def changer_seuil(valeur):
+    if valeur == config.SEUIL_ALERTE_ON_C:
+        return
+    config.SEUIL_ALERTE_ON_C = valeur
+    config.SEUIL_ALERTE_OFF_C = valeur - 1
+    print("Seuil on : ", config.SEUIL_ALERTE_ON_C, " Seuil off : ", config.SEUIL_ALERTE_OFF_C)
+    mettre_a_jour()
 
 
 # ---------------------------------------------------------------------
@@ -212,10 +257,11 @@ def boucle():
     if time.ticks_diff(maintenant, dernier_dht_ms) >= config.INTERVALLE_DHT_MS:
         dernier_dht_ms = maintenant
         lire_dht()
+        mettre_a_jour()
     if time.ticks_diff(maintenant, dernier_lumiere_ms):
         dernier_lumiere_ms = maintenant
         lire_lumiere()
-        print("LUM :", derniere_lumiere, "%")
+        mettre_a_jour()
     # SERVIR : au plus un client par tour, s'il y en a un
     if serveur is not None:
         client = serveur_web.accepter_client(serveur)
