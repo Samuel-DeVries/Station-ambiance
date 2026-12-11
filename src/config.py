@@ -52,7 +52,7 @@ INTERVALLE_LUMIERE_MS = 500    # une lecture de lumière toutes les 0,5 s
 SEUIL_NUIT_PCT = 30            # sous 30 % de lumière, la veilleuse s’allume
  
 # ---- Alerte de chaleur (valeurs de départ) ---------------------------
-SEUIL_ALERTE_ON_C  = 27.0      # au-dessus : DEL rouge allumée
-SEUIL_ALERTE_OFF_C = 26.0      # en dessous : DEL rouge éteinte
+SEUIL_ALERTE_ON_C  = 22.0      # au-dessus : DEL rouge allumée
+SEUIL_ALERTE_OFF_C = 20.0      # en dessous : DEL rouge éteinte
 SEUIL_MIN_C = 10               # plus petit seuil accepté par l’API
 SEUIL_MAX_C = 40               # plus grand seuil accepté par l’API
