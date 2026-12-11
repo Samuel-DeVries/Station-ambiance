@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr">
+
 <head>
   <meta charset="utf-8">
   <!-- Indispensable pour un affichage correct sur téléphone -->
@@ -8,31 +9,69 @@
   <!-- Chemins RELATIFS : la page fonctionne quelle que soit l'IP de la carte -->
   <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
   <header>
-    <h1 id="nom-objet">Sonde-Ambiance</h1>
+    <h1 id="nom-objet">Station-Ambiance</h1>
     <span id="badge" class="badge hors-ligne">Connexion…</span>
   </header>
 
   <main class="grille">
-    <section class="carte">
+    <!-- Température -->
+    <section class="carte" id="carte-temperature">
       <h2>Température</h2>
       <p class="valeur"><span id="temperature">--.-</span> <small>°C</small></p>
     </section>
-
+    <!-- Humidité -->
     <section class="carte">
       <h2>Humidité</h2>
       <p class="valeur"><span id="humidite">--</span> <small>%</small></p>
     </section>
-
+    <!-- Lumière -->
     <section class="carte">
-      <h2>DEL</h2>
-      <p class="etat-del"><span id="voyant" class="voyant"></span>
-         <span id="etat-del">inconnue</span></p>
+      <h2>Lumière</h2>
+      <p class="valeur"><span id="lumiere">--</span> <small>%</small></p>
+    </section>
+    <!-- Mode -->
+    <section class="carte">
+      <h2>Mode</h2>
+      <p class="valeur"><span id="mode">--</span></p>
+      <div class="boutons">
+        <button id="mode-auto">AUTO</button>
+        <button id="mode-manuel">MANUEL</button>
+      </div>
+    </section>
+    <!-- DEL rouge -->
+    <section class="carte">
+      <h2>Alerte (DEL rouge)</h2>
+      <p class="etat-del">
+        <span id="voyant" class="voyant"></span>
+        <span id="etat-del">inconnue</span>
+      </p>
       <div class="boutons">
         <button id="bouton-on">Allumer</button>
         <button id="bouton-off" class="secondaire">Éteindre</button>
       </div>
+    </section>
+    <!-- Veilleuse -->
+    <section class="carte">
+      <h2>Veilleuse</h2>
+      <p class="etat-del">
+        <span id="voyant-veilleuse" class="voyant"></span>
+        <span id="etat-veilleuse">0 %</span>
+      </p>
+      <div class="boutons">
+        <button id="veilleuse-on">ON</button>
+        <button id="veilleuse-off" class="secondaire">OFF</button>
+      </div>
+    </section>
+    <!-- Seuil d’alerte -->
+    <section class="carte">
+      <h2>Seuil d'alerte</h2>
+      <p class="valeur"><span id="seuil-actuel">--.-</span> <small>°C</small></p>
+      <input id="seuil" type="number" step="0.5" min="10" max="40" placeholder="ex. 25.5">
+      <div class="boutons"><button id="bouton-seuil">Appliquer</button></div>
+      <p id="message" class="message"></p>
     </section>
   </main>
 
@@ -40,4 +79,5 @@
 
   <script src="app.js"></script>
 </body>
+
 </html>
