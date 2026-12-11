@@ -12,7 +12,7 @@
 
 <body>
   <header>
-    <h1 id="nom-objet">Sonde-Ambiance</h1>
+    <h1 id="nom-objet">Station-Ambiance</h1>
     <span id="badge" class="badge hors-ligne">Connexion…</span>
   </header>
 
@@ -29,18 +29,23 @@
     </section>
     <!-- Lumière -->
     <section class="carte">
-      <h2>Pourcetage de lumière</h2>
-      <p class="valeur"><span id="lumiere">--.-</span><small>%</small></p>
+      <h2>Lumière</h2>
+      <p class="valeur"><span id="lumiere">--</span> <small>%</small></p>
     </section>
     <!-- Mode -->
     <section class="carte">
       <h2>Mode</h2>
-      <p class="valeur"><span id="lumiere"></span><small>%</small></p>
+      <p class="valeur"><span id="mode">--</span></p>
+      <div class="boutons">
+        <button id="mode-auto">AUTO</button>
+        <button id="mode-manuel">MANUEL</button>
+      </div>
     </section>
-    <!-- Del rouge -->
+    <!-- DEL rouge -->
     <section class="carte">
       <h2>Alerte (DEL rouge)</h2>
-      <p class="etat-del"><span id="voyant" class="voyant"></span>
+      <p class="etat-del">
+        <span id="voyant" class="voyant"></span>
         <span id="etat-del">inconnue</span>
       </p>
       <div class="boutons">
@@ -49,8 +54,16 @@
       </div>
     </section>
     <!-- Veilleuse -->
-     <section class="carte">
+    <section class="carte">
       <h2>Veilleuse</h2>
+      <p class="etat-del">
+        <span id="voyant-veilleuse" class="voyant"></span>
+        <span id="etat-veilleuse">0 %</span>
+      </p>
+      <div class="boutons">
+        <button id="veilleuse-on">ON</button>
+        <button id="veilleuse-off" class="secondaire">OFF</button>
+      </div>
     </section>
     <!-- Seuil d’alerte -->
     <section class="carte">
@@ -60,8 +73,6 @@
       <div class="boutons"><button id="bouton-seuil">Appliquer</button></div>
       <p id="message" class="message"></p>
     </section>
-
-
   </main>
 
   <footer>Dernière mise à jour : <span id="maj">jamais</span></footer>
