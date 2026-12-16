@@ -17,6 +17,9 @@ OBJET_VERSION = "5.0.0"
 # ---- Reseau Wi-Fi ---------------------------------------------------
 # L'ESP32 ne capte que le 2,4 GHz. Un partage de connexion de
 # telephone fonctionne tres bien (activez le mode "compatibilite").
+
+# WIFI_SSID         = "Linksys23476"
+# WIFI_MOT_DE_PASSE = "MauvaisMotDePasse"
 WIFI_SSID         = "SamLaptop"
 WIFI_MOT_DE_PASSE = "abcdef123"
 WIFI_DELAI_MAX_S  = 15          # on abandonne apres 15 s d'essai

@@ -92,7 +92,7 @@ def lire_lumiere():
     moyenne = somme_mesure/10
     lumiere_pct = (moyenne - config.LUM_MIN) * 100 // (config.LUM_MAX - config.LUM_MIN)
     if lumiere_pct > 100:
-        lumiere_pct == 100
+        lumiere_pct = 100
     elif lumiere_pct < 0:
           lumiere_pct = 0
     derniere_lumiere = lumiere_pct
@@ -147,11 +147,12 @@ def changer_mode(nouveau):
     print("MODE :", mode.upper())
     mettre_a_jour()            # en revenant en AUTO, l’objet reprend la main
 def changer_seuil(valeur):
-    if valeur == config.SEUIL_ALERTE_ON_C:
+    global seuil_on, seuil_off
+    if valeur == seuil_on:
         return
-    config.SEUIL_ALERTE_ON_C = valeur
-    config.SEUIL_ALERTE_OFF_C = valeur - 1
-    print("Seuil on : ", config.SEUIL_ALERTE_ON_C, " Seuil off : ", config.SEUIL_ALERTE_OFF_C)
+    seuil_on = valeur
+    seuil_off = valeur - 1
+    print("SEUIL :", seuil_on, "OFF :", seuil_off)
     mettre_a_jour()
 
 
@@ -301,7 +302,7 @@ def boucle():
         dernier_dht_ms = maintenant
         lire_dht()
         mettre_a_jour()
-    if time.ticks_diff(maintenant, dernier_lumiere_ms):
+    if time.ticks_diff(maintenant, dernier_lumiere_ms) >= config.INTERVALLE_LUMIERE_MS:
         dernier_lumiere_ms = maintenant
         lire_lumiere()
         mettre_a_jour()
